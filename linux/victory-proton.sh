@@ -148,5 +148,7 @@ fi
 cd "$REPO"
 cp -u "$D3DCOMPILER" "target/x86_64-pc-windows-msvc/$PROFILE/"
 # Without a terminal the exe dies on its first println: its output goes
-# through cmd /c into the log file instead.
-exec ${scope[@]+"${scope[@]}"} "$PROTON" run cmd /c "target\\x86_64-pc-windows-msvc\\$PROFILE\\victory.exe run $(win "$GAME_EXE") --execute $* > $(win "$log") 2>&1"
+# through cmd /c into the log file instead. Each part is its own argument:
+# Wine quotes those with spaces itself (a path like "My Games/..." was cut at
+# its first space before, and quotes inside one string reach cmd as \").
+exec ${scope[@]+"${scope[@]}"} "$PROTON" run cmd /c "target\\x86_64-pc-windows-msvc\\$PROFILE\\victory.exe" run "$(win "$GAME_EXE")" --execute "$@" ">" "$(win "$log")" "2>&1"

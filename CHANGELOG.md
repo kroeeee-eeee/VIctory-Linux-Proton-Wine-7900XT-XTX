@@ -9,6 +9,16 @@ generation's frames, "rendered" the title's own.
 Changes before this base (the older RYUKI line on avatarmanz's tree) are in CHANGELOG.md on the
 branch `xtx-2026-11-27`.
 
+## 2026-11-29 (Linux / Proton fork)
+
+### `linux/victory-proton.sh`: paths with spaces
+The game's path and the log's were put into one `cmd /c` string unquoted, so a path with a space
+(`~/My Games/...`) was cut at it: the runtime looked for `MicrosoftGame.config` in a folder that
+does not exist. Quotes inside that string do not help either: Wine passes them to `cmd` as `\"`.
+Each part is now its own argument and Wine quotes those with spaces itself. Tested under Proton
+Experimental with the game, its data folder and the log folder all under paths with spaces: the
+title starts and loads its manifest. Extra arguments are passed one by one (`"$@"`) too.
+
 ## 2026-11-28 (Linux / Proton fork)
 
 Measured under Linux: RX 7900 XT 20 GB, Ryzen 7 5800X3D, 32 GB RAM, Proton Experimental 11 with
