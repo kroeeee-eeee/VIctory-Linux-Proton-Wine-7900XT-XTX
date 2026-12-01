@@ -23,7 +23,7 @@ RX 7900 XT, Ryzen 9 9900X, 32 GB, Mesa/RADV 26.3.1, GE-Proton11-14, this reposit
 | wineserver's share of CPU samples | 10.6-16.4 % | about 1 % |
 | launch to world | 112-120 s | 43-60 s |
 
-Not measured yet on Proton Experimental.
+On Proton Experimental 11.0-20261123b (RX 7900 GRE 16 GB, Ryzen 7 5700X, 31 GB, release build, the prologue from a fresh save, one 7-minute run each, frame lines with more than 500 draws): stock median 67.5 ms (best 31.7), view tree median 45.0 ms (best 35.9).
 
 ## Building it
 
@@ -31,7 +31,7 @@ A wineserver only works with the Wine it was built from: the server protocol ver
 
 1. Get the Wine source of your Proton: for GE-Proton, its release's `wine` tree after its prep script (`patches/protonprep-valve-staging.sh`); for Proton Experimental, ValveSoftware/wine at the commit of your Proton build.
 2. In that tree: `patch -p1 < wineserver-view-tree.patch`.
-3. Build only the server, e.g. in a separate directory: `../wine/configure --enable-win64 && make -j"$(nproc)" server/wineserver`.
+3. Build only the server, e.g. in a separate directory: `../wine/configure --enable-win64 && make -j"$(nproc)" server/wineserver`. ValveSoftware/wine has no `configure` in git: run `./autogen.sh` in the tree first (it needs autoconf, bison and flex). For Proton Experimental the tag is named after the build in Proton's `version` file, e.g. `experimental-wine-11.0-20261123b`.
 4. Copy your Proton (`cp -a --reflink=auto`), replace `files/bin/wineserver` in the copy with the new one, and start the game with that copy: `PROTON=/path/to/copy/proton ./linux/victory-proton.sh`.
 
 To check it took: the log has no fallback line, and the frame lines' "asking the write watch and the guards" is a few milliseconds.

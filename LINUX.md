@@ -160,6 +160,18 @@ Logs are in `LOGDIR` (default `~/victory-logs/run-*.txt`).
   on Linux that needs swap (16 GB or more is a good idea).
 - VRAM: 15-18 GB used on a 20 GB card. 12 GB cards will likely run out; try
   `VICTORY_CARD_BUFFERS_MB=512` and `--console series-s`.
+- **16 GB cards** (measured on an RX 7900 GRE, Ryzen 7 5700X, 31 GB): with the script's defaults
+  texture uploads stop at about 3.8 GB and ground and skin turn black after the title card
+  ("the card has no room for more; they wait" in the log). What ran the prologue with its textures,
+  VRAM level at 13.8-14.0 GB, world frames 42-56 ms with the view-tree wineserver:
+  `VICTORY_TEXTURE_ROOM_PERCENT=78 VICTORY_CARD_ROOM_FOR_TARGETS_MB=1024 VICTORY_TEXTURE_MAX=1024
+  ./linux/victory-proton.sh --console series-s`. `VICTORY_CARD_ACCOUNTING=1` logs where the card's
+  memory is. A desktop compositor can abort when VRAM is full (niri did, at 16.3 of 16.4 GB): watch
+  `/sys/class/drm/card*/device/mem_info_vram_used`.
+- If the script comes back to the prompt after a few seconds while the game goes on starting
+  (`proton run` returning early, seen with Proton Experimental 11.0-20261123b outside Steam), the
+  game still runs, but the script's huge-page watcher has stopped with it: start the last line
+  without `exec` and wait for `victory.exe run` to end.
 - Measured and not kept here: `VICTORY_INPLACE=1` (~1,100 ms a frame under Proton:
   the GPU reads title memory over PCIe), `VICTORY_SUBMIT_FRAMES=2`,
   `VICTORY_GUARD_REST=100000`, more helper threads.
