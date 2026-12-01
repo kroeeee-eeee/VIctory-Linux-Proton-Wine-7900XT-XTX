@@ -165,7 +165,14 @@ pub(crate) fn available_physical_ram() -> Option<u64> {
 /// (By those times everything idle for 2.5 s went from 75 % of the budget
 /// on: 61,000 of them in the first 300 s of session play-1125-0203, at 78 to
 /// 80 %, of which 13,000 were made and uploaded again.)
-pub(crate) fn vram_keep(budget: u64, used: u64) -> (u64, u64) {
+///
+/// Those shares are for a queue that fills the card to 90 % (`room`, the
+/// queue's `VICTORY_TEXTURE_ROOM_PERCENT`); for another they move with it,
+/// 5 under it and 3 over. With the launch script's 72 the queue was refused
+/// from 72 % on while nothing idle went before 85 %: on a 16 GB card the
+/// game sat between the two, tens of thousands of textures waited for good
+/// and ground and skin stayed black (RX 7900 GRE, 2026-11-30).
+pub(crate) fn vram_keep(budget: u64, used: u64, room: u64) -> (u64, u64) {
     const KEPT_MS: u64 = 600_000;
     const IDLE_MS: u64 = 5_000;
     const SHORT_MS: u64 = 3_000;
@@ -173,12 +180,13 @@ pub(crate) fn vram_keep(budget: u64, used: u64) -> (u64, u64) {
         return (IDLE_MS, u64::MAX);
     }
     let share = |percent: u64| budget / 100 * percent;
-    if used < share(85) {
+    let room = room.clamp(50, 97);
+    if used < share(room - 5) {
         (KEPT_MS, u64::MAX)
-    } else if used < share(93) {
-        (IDLE_MS, used - share(80))
+    } else if used < share(room + 3) {
+        (IDLE_MS, used - share(room - 10))
     } else {
-        (SHORT_MS, used - share(84))
+        (SHORT_MS, used - share(room - 6))
     }
 }
 
@@ -11702,12 +11710,17 @@ mod batch {   // Batch::texture_due lives here; `mod tests` is already taken at 
     fn textures_are_kept_while_the_card_has_room() {
         use super::vram_keep;
         let gib = 1 << 30;
-        assert_eq!(vram_keep(100 * gib, 84 * gib).0, 600_000);
+        assert_eq!(vram_keep(100 * gib, 84 * gib, 90).0, 600_000);
         // Past it: the longest idle ones, enough to come down.
-        assert_eq!(vram_keep(100 * gib, 88 * gib), (5_000, 8 * gib));
-        assert_eq!(vram_keep(100 * gib, 95 * gib), (3_000, 11 * gib));
-        assert_eq!(vram_keep(100 * gib, 120 * gib), (3_000, 36 * gib));
-        assert_eq!(vram_keep(0, 7).0, 5_000);
+        assert_eq!(vram_keep(100 * gib, 88 * gib, 90), (5_000, 8 * gib));
+        assert_eq!(vram_keep(100 * gib, 95 * gib, 90), (3_000, 11 * gib));
+        assert_eq!(vram_keep(100 * gib, 120 * gib, 90), (3_000, 36 * gib));
+        assert_eq!(vram_keep(0, 7, 90).0, 5_000);
+        // A queue that stops at 72 %: idle ones go before it is refused,
+        // not 13 % of the card later.
+        assert_eq!(vram_keep(100 * gib, 66 * gib, 72).0, 600_000);
+        assert_eq!(vram_keep(100 * gib, 70 * gib, 72), (5_000, 8 * gib));
+        assert_eq!(vram_keep(100 * gib, 80 * gib, 72), (3_000, 14 * gib));
     }
 
     #[test]
