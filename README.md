@@ -1,3 +1,9 @@
+> **This repository is no longer developed (2026-12-02).** Work continues in
+> **[RDNA-proton-line](https://github.com/kroeeee-eeee/RDNA-proton-line)**: PRBC's RDNA2-proton-cherrypick
+> with fixes for black buildings and vegetation flicker and a profile for 20 GB cards. On the same
+> RX 7900 XT and spot it runs at about 33-40 fps against 21-26 fps with this build (part of that from
+> rendering the scene at 0.67). What is here stays up as documentation of the old setup and its measurements.
+
 > **Linux / Proton fork.** avatarmanz/VIctory-7900XTX with the work of
 > [RYUKI](https://github.com/YukiRyuu/RYUKI-7900XT) and the changes it takes to
 > run under Proton on AMD (RADV), measured on an RX 7900 XT / Ryzen 5800X3D /
@@ -75,7 +81,8 @@ while it plays):
 ```powershell
 $env:VICTORY_PORT_CONSTANTS='1'; $env:VICTORY_PORT_DESCRIPTORS='1'; $env:VICTORY_PORT_CBV='1'
 $env:VICTORY_PORT_GUARD='1'; $env:VICTORY_PORT_JOURNAL='1'
-targeteleaseictory.exe shaders --jobs 14 <your game folder>
+target
+eleaseictory.exe shaders --jobs 14 <your game folder>
 ```
 
 Then play:
@@ -84,7 +91,8 @@ Then play:
 scripts\play.ps1 -Build release -FrameGen -Exe <your game folder>\<the game's .exe> -FidelityFxDir <FidelityFX SDK>\Kits\FidelityFX\signedbin
 ```
 
-After a first session, `targeteleaseictory.exe warm --jobs 10` (with the same
+After a first session, `target
+eleaseictory.exe warm --jobs 10` (with the same
 port switches set) builds every pipeline the game used, so later sessions start
 smooth.
 
