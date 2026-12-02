@@ -33,6 +33,13 @@ the log. `VICTORY_THP=0` turns it off.
 It touches nothing but those ranges: their bytes stay the same, only the
 pages under them change.
 
+## Is it needed?
+
+Not everywhere. With `/sys/kernel/mm/transparent_hugepage/enabled` at `always` (CachyOS's default)
+the kernel gave the heap huge pages by itself on one PC (kernel 7.3): 186 of 189 MB. To see, while
+the game runs, find the heap's address in the log ("the 32-bit heap made private memory ...
+at=0x...") and read `AnonHugePages` of that mapping in `/proc/<pid of victory.exe>/smaps`.
+
 ## Setup (once)
 
 `process_madvise` on another process needs `CAP_SYS_NICE`. Build the helper and

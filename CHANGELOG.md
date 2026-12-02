@@ -9,6 +9,52 @@ generation's frames, "rendered" the title's own.
 Changes before this base (the older RYUKI line on avatarmanz's tree) are in CHANGELOG.md on the
 branch `xtx-2026-11-27`.
 
+## 2026-11-30 (Linux / Proton fork)
+
+Measured under Linux on a 16 GB card: RX 7900 GRE 16 GB, Ryzen 7 5700X, 31 GB RAM, Proton
+Experimental 11.0-20261123b, Mesa/RADV 26.3.1, release builds, unattended runs of the prologue from
+a fresh save (9-10 minutes each, the same scripted presses), `linux/victory-proton.sh` settings.
+"World frames": the log's frame lines with more than 500 draws.
+
+### Idle textures go before the queue is refused, not 13 % of the card later
+`vram_keep` (the rule for letting idle host copies of title textures go) kept everything for ten
+minutes until the card stood at 85 % of its budget, whatever `VICTORY_TEXTURE_ROOM_PERCENT` was. The
+queue of textures picked by index is refused from that percent on, and the launch script sets it to
+72: between 72 and 85 % nothing new came in and nothing idle went. A 20 GB card rarely gets there;
+a 16 GB card sits there. Seen: uploads stopped at about 3.8 GB ("the card has no room for more;
+they wait"), 25,000-40,000 textures waited for good, and after the title card ground and skin were
+black while cars and clothes (uploaded earlier) stayed. `VICTORY_CARD_ACCOUNTING=1` at that
+point: 11.4 of 15.7 GB in use, `room false`, 155 MB of textures due.
+Now the shares follow the queue's line: idle copies go from 5 % under it (down to 10 % under), the
+short idle time from 3 % over it. At the code's default of 90 they are the old ones (85/80, 93/84);
+the unit test covers both. No new switch.
+Measured (Series S, `VICTORY_TEXTURE_ROOM_PERCENT=78 VICTORY_CARD_ROOM_FOR_TARGETS_MB=1024
+VICTORY_TEXTURE_MAX=1024`, 10 minutes): before, with 84 %: refused once, 37,000 waiting at the end,
+VRAM peak 14.9 GB; after, with 78 %: never refused, 3,700-18,700 waiting and falling, VRAM level at
+13.8-14.0 GB. World frames median 56 ms in both. Not measured: 20 GB cards, the Series X profile.
+
+### 16 GB cards: what worked (LINUX.md)
+With the script's defaults (Series X, 72 %, 3,072 MB kept for render targets) the queue stalls as
+above. What ran the prologue with textures on a 16 GB card: `--console series-s`,
+`VICTORY_TEXTURE_ROOM_PERCENT=78`, `VICTORY_CARD_ROOM_FOR_TARGETS_MB=1024`, `VICTORY_TEXTURE_MAX=1024`.
+VRAM peaks: Series X defaults 13.9 GB (stalled), Series S defaults 12.1 GB (stalled), Series S with
+88 % and the old rule 14.9 GB (no stall for 9 minutes, then one).
+
+### The view-tree wineserver on Proton Experimental (LINUX.md, linux/wineserver/README.md)
+Built from ValveSoftware/wine at the tag of the Proton build (`experimental-wine-11.0-20261123b`);
+that tree has no `configure`, so `./autogen.sh` comes first. World frames of a 7-minute run, same
+settings: stock median 67.5 ms (best 31.7), view tree median 45.0 ms (best 35.9). One run each.
+
+### Huge pages without the helper (linux/thp/README.md)
+With `transparent_hugepage/enabled` at `always` (CachyOS's default) the port-1 heap was on huge
+pages by itself: 186 of 189 MB `AnonHugePages` in `/proc/<pid>/smaps`, the helper not set up.
+
+### `proton run` can return before the game ends (linux/victory-proton.sh)
+Here `proton run cmd /c ...` returned after about 2 s while the game went on starting. The
+script's `exec` then leaves no process to wait for, and its huge-page watcher, which follows the
+script's own pid, stops. Not changed in the script (not seen on the author's PC); a wrapper that
+waits for `victory.exe run` instead works. Noted in LINUX.md.
+
 ## 2026-11-29 (Linux / Proton fork)
 
 ### `linux/victory-proton.sh`: paths with spaces
