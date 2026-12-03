@@ -16,8 +16,11 @@ linux/victory-proton.sh
 - `VICTORY_NATIVE_COMPUTE=1`: 0x218 descriptions are rebuilt into programs and
   translated. Without `_ONLY`, every program that translates is used. That is not
   recommended: a partial set of one family can break the picture (below).
-- `VICTORY_NATIVE_COMPUTE_ONLY=<file>`: only the programs listed, one code address
-  per line. `docs/p4-families.txt` lists the **13 families (228 programs)**
+- `VICTORY_NATIVE_COMPUTE_ONLY=<file>`: only the programs listed, one per line: `h:<8 hex digits>`,
+  the program's own hash (the first u32 of the description's words (3, 4) piece, unique over
+  all 2,680 programs in two independent dumps, and the same wherever the game's code is
+  loaded), or a code address in hex (it only matches builds that lay the game's memory out
+  the same way). `docs/p4-families.txt` lists the **13 families (228 programs)**
   checked in game: whole families only, each tried alone and together, picture
   compared with plain runs.
 - The first launch after turning it on compiles the new pipelines. The loading bar

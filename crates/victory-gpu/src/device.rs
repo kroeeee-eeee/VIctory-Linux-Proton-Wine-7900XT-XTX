@@ -490,14 +490,27 @@ fn native_compute_skipped(desc: usize) -> bool {
             .filter_map(|h| u64::from_str_radix(h.trim().trim_start_matches("0x"), 16).ok())
             .collect()
     });
-    // `VICTORY_NATIVE_COMPUTE_ONLY=<file>`: only the programs whose code
-    // address is in that file (one hex address a line) are made
-    // (`scripts/p4-hunt.sh` halves the list).
-    static ONLY: std::sync::OnceLock<Option<Vec<u64>>> = std::sync::OnceLock::new();
+    // `VICTORY_NATIVE_COMPUTE_ONLY=<file>`: only the programs listed in that
+    // file are made (`scripts/p4-hunt.sh` halves the list). A line is either
+    // a program's code address in hex (the dump's `218_<address>`), which
+    // holds only for builds that lay the title's memory out the same way, or
+    // `h:<8 hex digits>`, the program's own hash: the first u32 of the
+    // description's words (3, 4) piece (0x14 bytes: the hash, then 3, then
+    // zeros), unique over all 2,680 programs of the dump and the same
+    // wherever the code is loaded.
+    static ONLY: std::sync::OnceLock<Option<(Vec<u64>, Vec<u32>)>> = std::sync::OnceLock::new();
     let only = ONLY.get_or_init(|| {
         let path = std::env::var_os("VICTORY_NATIVE_COMPUTE_ONLY")?;
         let text = std::fs::read_to_string(path).ok()?;
-        Some(text.lines().filter_map(|h| u64::from_str_radix(h.trim().trim_start_matches("0x"), 16).ok()).collect())
+        let (mut codes, mut hashes) = (Vec::new(), Vec::new());
+        for line in text.lines().map(str::trim) {
+            if let Some(h) = line.strip_prefix("h:") {
+                hashes.extend(u32::from_str_radix(h.trim(), 16).ok());
+            } else {
+                codes.extend(u64::from_str_radix(line.trim_start_matches("0x"), 16).ok());
+            }
+        }
+        Some((codes, hashes))
     });
     if skip.is_empty() && only.is_none() {
         return false;
@@ -507,7 +520,24 @@ fn native_compute_skipped(desc: usize) -> bool {
         return true;
     }
     let code = u64::from_le_bytes(w[0x28..0x30].try_into().unwrap_or([0; 8]));
-    skip.contains(&code) || only.as_ref().is_some_and(|only| !only.contains(&code))
+    if skip.contains(&code) {
+        return true;
+    }
+    let Some((codes, hashes)) = only.as_ref() else {
+        return false;
+    };
+    if codes.contains(&code) {
+        return false;
+    }
+    if !hashes.is_empty() {
+        // Words (3, 4): the hash piece's address and size.
+        let at = u64::from_le_bytes(w[0x18..0x20].try_into().unwrap_or([0; 8]));
+        let mut h = [0u8; 4];
+        if at != 0 && crate::host::read_into(at as *const u8, &mut h) && hashes.contains(&u32::from_le_bytes(h)) {
+            return false;
+        }
+    }
+    true
 }
 
 fn native_compute_on() -> bool {
